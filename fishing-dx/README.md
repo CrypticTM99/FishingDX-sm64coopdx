@@ -1,6 +1,8 @@
-# Fishing DX v1.3.2 (release)
+# Fishing DX v1.3.3 (pre-release)
 
 Created by **CrypticTM** for sm64coopdx.
+
+*This is still a work in progress, make sure to download from releases for a stable version*
 
 ## Features
 
