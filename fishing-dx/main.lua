@@ -1,10 +1,44 @@
--- name: Fishing DX v1.3.2
--- description: Fish across SM64 stages with rods, bait, shops, and prestige.\n\n47 unique fish including stage exclusives and mystery catches.\nCustom boats, Fishing Guide, Hard Mode, achievements, and more.\n\nCreated by CrypticTM
+-- name: [WIP] Fishing DX v1.3.3
+-- description: Fish across SM64 stages with rods, bait, shops, and prestige.\n\n47 fish types! This is the wip version of the mod so if you yoinked this from tmp GOOD JOB! I will place instructions later on with better documentation. If you need help with the mod, then you can reach out to the creator of it Budaslastapple4065 on discord or CrypticTM elsewhere. \n\nCreated by CrypticTM
 -- incompatible: romhack
+-- category: gameplay
 
-local VERSION = "1.3.2"
+local VERSION = "1.3.3"
 
--- Created by CrypticTM for sm64coopdx.
+-- Created as free and open source, if you are being offered this mod or being charged for purchase, please report it
+
+
+local fishingList = _G.FdxFishingList
+if fishingList == nil then
+    pcall(function()
+        local ok, lib = pcall(require, "fishing-list")
+        if ok and lib ~= nil then
+            fishingList = lib
+            _G.FdxFishingList = lib
+        end
+    end)
+    fishingList = _G.FdxFishingList
+end
+
+-- optional halloween candy (mod menu toggle: cm_candy)
+local cm_candy = false
+local function load_cm_candy_pref()
+    if mod_storage_load_bool ~= nil then
+        local ok, v = pcall(mod_storage_load_bool, "fdx_cm_candy")
+        if ok and v ~= nil then cm_candy = v end
+    elseif mod_storage_load ~= nil then
+        local s = mod_storage_load("fdx_cm_candy")
+        cm_candy = (s == "1" or s == "true")
+    end
+end
+local function save_cm_candy_pref()
+    if mod_storage_save_bool ~= nil then
+        pcall(mod_storage_save_bool, "fdx_cm_candy", cm_candy)
+    elseif mod_storage_save ~= nil then
+        mod_storage_save("fdx_cm_candy", cm_candy and "1" or "0")
+    end
+end
+load_cm_candy_pref()
 
 function sfx(sound, m)
     if sound == nil or m == nil or m.marioObj == nil then
@@ -50,72 +84,93 @@ local HARD_MODE_SELL_MULT = 2
 local E_MODEL_FISHING_LUIGI = nil
 function load_fishing_luigi_model()
     if E_MODEL_FISHING_LUIGI ~= nil then return E_MODEL_FISHING_LUIGI end
-    E_MODEL_FISHING_LUIGI = smlua_model_util_get_id("luigi_geo")
+    local ok, id = pcall(smlua_model_util_get_id, "luigi_geo")
+    if ok and id ~= nil and id ~= 0 then E_MODEL_FISHING_LUIGI = id end
     return E_MODEL_FISHING_LUIGI
 end
 
 local E_MODEL_WOODROD_GEO = nil
 function load_wood_rod_model()
     if E_MODEL_WOODROD_GEO ~= nil then return E_MODEL_WOODROD_GEO end
-    E_MODEL_WOODROD_GEO = smlua_model_util_get_id("woodrod_geo")
+    local ok, id = pcall(smlua_model_util_get_id, "woodrod_geo")
+    if ok and id ~= nil and id ~= 0 then E_MODEL_WOODROD_GEO = id end
     return E_MODEL_WOODROD_GEO
 end
 
 local E_MODEL_CAMPFIRE_GEO = nil
 function load_campfire_model()
     if E_MODEL_CAMPFIRE_GEO ~= nil then return E_MODEL_CAMPFIRE_GEO end
-    E_MODEL_CAMPFIRE_GEO = smlua_model_util_get_id("campfire_geo")
+    local ok, id = pcall(smlua_model_util_get_id, "campfire_geo")
+    if ok and id ~= nil and id ~= 0 then E_MODEL_CAMPFIRE_GEO = id end
     return E_MODEL_CAMPFIRE_GEO
+end
+
+local E_MODEL_BAITSHOP_GEO = nil
+function load_baitshop_model()
+    if E_MODEL_BAITSHOP_GEO ~= nil then return E_MODEL_BAITSHOP_GEO end
+    local ok, id = pcall(smlua_model_util_get_id, "baitshop_geo")
+    if ok and id ~= nil and id ~= 0 then E_MODEL_BAITSHOP_GEO = id end
+    return E_MODEL_BAITSHOP_GEO
 end
 
 local E_MODEL_FISHINGROD_LEGENDARY_GEO = nil
 function load_legendary_rod_model()
     if E_MODEL_FISHINGROD_LEGENDARY_GEO ~= nil then return E_MODEL_FISHINGROD_LEGENDARY_GEO end
-    E_MODEL_FISHINGROD_LEGENDARY_GEO = smlua_model_util_get_id("fishingrod_legendary_geo")
+    local ok, id = pcall(smlua_model_util_get_id, "fishingrod_legendary_geo")
+    if ok and id ~= nil and id ~= 0 then E_MODEL_FISHINGROD_LEGENDARY_GEO = id end
     return E_MODEL_FISHINGROD_LEGENDARY_GEO
 end
 
 local E_MODEL_POLE_GEO = nil
 function load_gold_pole_model()
     if E_MODEL_POLE_GEO ~= nil then return E_MODEL_POLE_GEO end
-    E_MODEL_POLE_GEO = smlua_model_util_get_id("pole_geo")
+    local ok, id = pcall(smlua_model_util_get_id, "pole_geo")
+    if ok and id ~= nil and id ~= 0 then E_MODEL_POLE_GEO = id end
     return E_MODEL_POLE_GEO
 end
 
 local E_MODEL_METALPOLE_GEO = nil
 function load_metal_pole_model()
     if E_MODEL_METALPOLE_GEO ~= nil then return E_MODEL_METALPOLE_GEO end
-    E_MODEL_METALPOLE_GEO = smlua_model_util_get_id("metalpole_geo")
+    local ok, id = pcall(smlua_model_util_get_id, "metalpole_geo")
+    if ok and id ~= nil and id ~= 0 then E_MODEL_METALPOLE_GEO = id end
     return E_MODEL_METALPOLE_GEO
 end
 
 local E_MODEL_MASTERPOLE_GEO = nil
 function load_master_pole_model()
     if E_MODEL_MASTERPOLE_GEO ~= nil then return E_MODEL_MASTERPOLE_GEO end
-    E_MODEL_MASTERPOLE_GEO = smlua_model_util_get_id("masterpole_geo")
+    local ok, id = pcall(smlua_model_util_get_id, "masterpole_geo")
+    if ok and id ~= nil and id ~= 0 then E_MODEL_MASTERPOLE_GEO = id end
     return E_MODEL_MASTERPOLE_GEO
 end
 
 local E_MODEL_FISHING_ROD_GEO = nil
 function load_mythic_rod_model()
     if E_MODEL_FISHING_ROD_GEO ~= nil then return E_MODEL_FISHING_ROD_GEO end
-    E_MODEL_FISHING_ROD_GEO = smlua_model_util_get_id("FISHING_ROD_geo")
+    local ok, id = pcall(smlua_model_util_get_id, "FISHING_ROD_geo")
+    if ok and id ~= nil and id ~= 0 then E_MODEL_FISHING_ROD_GEO = id end
     return E_MODEL_FISHING_ROD_GEO
 end
 
 local E_MODEL_PIKE_GEO = nil
 function load_pike_model()
     if E_MODEL_PIKE_GEO ~= nil then return E_MODEL_PIKE_GEO end
-    E_MODEL_PIKE_GEO = smlua_model_util_get_id("Pike_geo")
+    local ok, id = pcall(smlua_model_util_get_id, "Pike_geo")
+    if ok and id ~= nil and id ~= 0 then E_MODEL_PIKE_GEO = id end
     return E_MODEL_PIKE_GEO
 end
 
 local CUSTOM_FISH_MODELS = {}
 local function load_named_fish_model(key, geoName)
     if CUSTOM_FISH_MODELS[key] ~= nil then return CUSTOM_FISH_MODELS[key] end
-    local id = smlua_model_util_get_id(geoName)
-    CUSTOM_FISH_MODELS[key] = id
-    return id
+    if smlua_model_util_get_id == nil then return nil end
+    local ok, id = pcall(smlua_model_util_get_id, geoName)
+    if ok and id ~= nil and id ~= 0 then
+        CUSTOM_FISH_MODELS[key] = id
+        return id
+    end
+    return nil
 end
 
 function load_goldcheep_model()
@@ -145,25 +200,37 @@ end
 function load_goombafish_model()
     return load_named_fish_model("goombafish", "goombafish_geo")
 end
+function load_candya_model()
+    return load_named_fish_model("candyA", "candyA_geo")
+end
+function load_candyb_model()
+    return load_named_fish_model("candyB", "candyB_geo")
+end
+function load_candyc_model()
+    return load_named_fish_model("candyC", "candyC_geo")
+end
 
 local E_MODEL_BOAT_GEO = nil
 function load_boat_model()
     if E_MODEL_BOAT_GEO ~= nil then return E_MODEL_BOAT_GEO end
-    E_MODEL_BOAT_GEO = smlua_model_util_get_id("Boat_geo")
+    local ok, id = pcall(smlua_model_util_get_id, "Boat_geo")
+    if ok and id ~= nil and id ~= 0 then E_MODEL_BOAT_GEO = id end
     return E_MODEL_BOAT_GEO
 end
 
 local E_MODEL_BOAT3_GEO = nil
 function load_boat3_model()
     if E_MODEL_BOAT3_GEO ~= nil then return E_MODEL_BOAT3_GEO end
-    E_MODEL_BOAT3_GEO = smlua_model_util_get_id("Boat3_geo")
+    local ok, id = pcall(smlua_model_util_get_id, "Boat3_geo")
+    if ok and id ~= nil and id ~= 0 then E_MODEL_BOAT3_GEO = id end
     return E_MODEL_BOAT3_GEO
 end
 
 local E_MODEL_KITTY_GEO = nil
 function load_kitty_model()
     if E_MODEL_KITTY_GEO ~= nil then return E_MODEL_KITTY_GEO end
-    E_MODEL_KITTY_GEO = smlua_model_util_get_id("kitty_geo")
+    local ok, id = pcall(smlua_model_util_get_id, "kitty_geo")
+    if ok and id ~= nil and id ~= 0 then E_MODEL_KITTY_GEO = id end
     return E_MODEL_KITTY_GEO
 end
 
@@ -255,7 +322,7 @@ local cook = {
     selectedIndex = 1,
 }
 
-local STATE = {
+STATE = {
     IDLE = 0,
     CASTING = 1,
     WAITING = 2,
@@ -535,53 +602,7 @@ function get_fish_map_lines()
     return FISH_MAP_LINES
 end
 
-function open_fish_map()
-    ui.showFishMap = true
-    ui.showInventory = false
-    ui.fishMapPage = 1
-end
-
-function close_fish_map()
-    ui.showFishMap = false
-end
-
-function toggle_fish_map()
-    if ui.showFishMap then
-        close_fish_map()
-    else
-        open_fish_map()
-    end
-end
-
-
-
-local BAIT_AMOUNTS = {1, 5, 10}
-
-local BAIT_TYPES = {
-    {id = 1, name = "Worm",         cost = 5,  luck = 0,  waitMul = 1.00, desc = "Basic. Steady bites."},
-    {id = 2, name = "Cricket",      cost = 12, luck = 8,  waitMul = 0.85, desc = "Faster bites, better luck."},
-    {id = 3, name = "Super Mushroom", cost = 18, luck = 14, waitMul = 0.75, desc = "Rare fish magnet."},
-    {id = 4, name = "Golden Lure",  cost = 30, luck = 28, waitMul = 0.60, desc = "Top tier rare hunter."},
-    {id = 5, name = "Barbed Hook",  cost = 45, luck = 36, waitMul = 0.50, diffAdd = 2, requireRod = 5, desc = "Gold rod+. More rares, harder reels."},
-}
-
-function is_bait_unlocked(bt, pst)
-    if bt == nil then return false end
-    if bt.requireRod == nil then return true end
-    local maxU = 1
-    if pst ~= nil then maxU = pst.rodMaxUnlocked or 1 end
-    return maxU >= bt.requireRod
-end
-
-function get_bait_type(id)
-    for i = 1, #BAIT_TYPES do
-        if BAIT_TYPES[i].id == id then return BAIT_TYPES[i] end
-    end
-    return BAIT_TYPES[1]
-end
-
-local FISH_MAP_PAGE_SIZE = 10
-local ui = {
+ui = {
     textScale = 1.1,
     inventory = {},
     showInventory = false,
@@ -631,6 +652,55 @@ local ui = {
     bubbaFatalityText = false,
     bubbaUsedNativeDialog = false,
 }
+
+function open_fish_map()
+    ui.showFishMap = true
+    ui.showInventory = false
+    ui.fishMapPage = 1
+    if fishingList ~= nil then fishingList.open() end
+end
+
+function close_fish_map()
+    ui.showFishMap = false
+    if fishingList ~= nil then fishingList.close() end
+end
+
+function toggle_fish_map()
+    if ui.showFishMap then
+        close_fish_map()
+    else
+        open_fish_map()
+    end
+end
+
+
+
+local BAIT_AMOUNTS = {1, 5, 10}
+
+local BAIT_TYPES = {
+    {id = 1, name = "Worm",         cost = 5,  luck = 0,  waitMul = 1.00, desc = "Basic. Steady bites."},
+    {id = 2, name = "Cricket",      cost = 12, luck = 8,  waitMul = 0.85, desc = "Faster bites, better luck."},
+    {id = 3, name = "Super Mushroom", cost = 18, luck = 14, waitMul = 0.75, desc = "Rare fish magnet."},
+    {id = 4, name = "Golden Lure",  cost = 30, luck = 28, waitMul = 0.60, desc = "Top tier rare hunter."},
+    {id = 5, name = "Barbed Hook",  cost = 45, luck = 36, waitMul = 0.50, diffAdd = 2, requireRod = 5, desc = "Gold rod+. More rares, harder reels."},
+}
+
+function is_bait_unlocked(bt, pst)
+    if bt == nil then return false end
+    if bt.requireRod == nil then return true end
+    local maxU = 1
+    if pst ~= nil then maxU = pst.rodMaxUnlocked or 1 end
+    return maxU >= bt.requireRod
+end
+
+function get_bait_type(id)
+    for i = 1, #BAIT_TYPES do
+        if BAIT_TYPES[i].id == id then return BAIT_TYPES[i] end
+    end
+    return BAIT_TYPES[1]
+end
+
+local FISH_MAP_PAGE_SIZE = 10
 
 local _fdx_hud_print_text = djui_hud_print_text
 local _fdx_hud_measure_text = djui_hud_measure_text
@@ -1294,6 +1364,7 @@ local vis = {
     rodRespawnCooldown = 0,
     -- Active tossed / held fish objects
     fishRagdolls = {},
+    candyDrops = {},
 }
 
 function ensure_sync()
@@ -3358,7 +3429,10 @@ function spawn_kitty_decor()
         catFeed.cz = FISHING_LUIGI.z + 40
         spawn_kitty_at(catFeed.cx, catFeed.cy, catFeed.cz)
     elseif level == LEVEL_DDD then
-        spawn_kitty_at(-3288 + 55, -40 + 95, 2222.86 - 40)
+        catFeed.cx = -3288 + 55
+        catFeed.cy = -40 + 95
+        catFeed.cz = 2222.86 - 40
+        spawn_kitty_at(catFeed.cx, catFeed.cy, catFeed.cz)
     end
 end
 
@@ -3503,7 +3577,8 @@ end
 
 function update_cat_feed(m, ctrl, pst)
     catFeed.near = false
-    if get_current_level() ~= LEVEL_CASTLE_GROUNDS then
+    local lvl = get_current_level()
+    if lvl ~= LEVEL_CASTLE_GROUNDS and lvl ~= LEVEL_DDD then
         if catFeed.phase ~= 0 then
             cat_feed_close_dialog()
             catFeed.phase = 0
@@ -4223,7 +4298,7 @@ local FISH_TOSS_PICKUP_DIST = 170
 local FISH_TOSS_GRAVITY = 2.2
 local FISH_TOSS_BOUNCE = 0.35
 
-local function fish_toss_floor_y(x, y, z)
+function fish_toss_floor_y(x, y, z)
     local fy = nil
     if find_floor_height ~= nil then
         local ok, h = pcall(find_floor_height, x, y + 50, z)
@@ -4256,6 +4331,15 @@ function clear_all_fish_tosses()
         end
         vis.fishRagdolls = {}
     end
+    if vis.candyDrops ~= nil then
+        for i = 1, #vis.candyDrops do
+            local e = vis.candyDrops[i]
+            if e ~= nil and e.obj ~= nil then
+                pcall(obj_mark_for_deletion, e.obj)
+            end
+        end
+        vis.candyDrops = {}
+    end
     -- also clear held fish
     if vis.heldFish ~= nil then
         if vis.heldFish.obj ~= nil then
@@ -4270,7 +4354,7 @@ function clear_all_fish_ragdolls()
     clear_all_fish_tosses()
 end
 
-local function make_fish_toss_object(model, x, y, z, sx, sy, sz)
+function make_fish_toss_object(model, x, y, z, sx, sy, sz)
     local bhv = id_bhvStaticObject
     if bhv == nil then bhv = id_bhvYellowCoin end
     if bhv == nil then return nil end
@@ -4298,6 +4382,132 @@ local function make_fish_toss_object(model, x, y, z, sx, sy, sz)
 end
 
 --- Spawn a fish model tossed from water toward the player (on catch).
+
+local CANDY_DROP_MAX = 24
+local CANDY_PICKUP_DIST = 140
+local CANDY_SCALE = 1.6
+
+function load_candy_model_by_kind(kind)
+    if kind == "B" then return load_candyb_model() end
+    if kind == "C" then return load_candyc_model() end
+    return load_candya_model()
+end
+
+function spawn_candy_drop(x, y, z, kind, vx, vy, vz)
+    if not cm_candy then return end
+    if vis.candyDrops == nil then vis.candyDrops = {} end
+    while #vis.candyDrops >= CANDY_DROP_MAX do
+        local old = vis.candyDrops[1]
+        if old ~= nil and old.obj ~= nil then
+            pcall(obj_mark_for_deletion, old.obj)
+        end
+        table.remove(vis.candyDrops, 1)
+    end
+    local model = load_candy_model_by_kind(kind or "A")
+    if model == nil then return end
+    local sc = CANDY_SCALE
+    local o = make_fish_toss_object(model, x, y, z, sc, sc, sc)
+    if o == nil then return end
+    o.oFaceAngleYaw = math.random(0, 0xFFFF)
+    table.insert(vis.candyDrops, {
+        obj = o, vx = vx or 0, vy = vy or 18, vz = vz or 0,
+        airborne = true, life = 900, kind = kind or "A", scale = {sc, sc, sc},
+    })
+end
+
+function spawn_candy_burst(m, count, force)
+    if not cm_candy or m == nil then return end
+    local x, y, z = m.pos.x, m.pos.y + 60, m.pos.z
+    if vis.bobberObj ~= nil then
+        x = vis.bobberObj.oPosX
+        y = vis.bobberObj.oPosY + 30
+        z = vis.bobberObj.oPosZ
+    end
+    local n = count or 3
+    local f = force or 10
+    for i = 1, n do
+        local ang = math.random() * math.pi * 2
+        local spd = f + math.random() * f
+        local kinds = {"A", "B", "C"}
+        spawn_candy_drop(x, y, z, kinds[math.random(1, 3)], math.cos(ang) * spd, 14 + math.random() * 12, math.sin(ang) * spd)
+    end
+end
+
+function update_candy_drops(m)
+    if not cm_candy then return end
+    if vis.candyDrops == nil then vis.candyDrops = {} end
+    local i = 1
+    while i <= #vis.candyDrops do
+        local e = vis.candyDrops[i]
+        local o = e.obj
+        if o == nil or not obj_is_alive(o) then
+            table.remove(vis.candyDrops, i)
+        else
+            e.life = (e.life or 900) - 1
+            if e.life <= 0 then
+                pcall(obj_mark_for_deletion, o)
+                table.remove(vis.candyDrops, i)
+            else
+                if e.airborne then
+                    e.vy = e.vy - FISH_TOSS_GRAVITY
+                    o.oPosX = o.oPosX + e.vx
+                    o.oPosY = o.oPosY + e.vy
+                    o.oPosZ = o.oPosZ + e.vz
+                    o.oFaceAngleYaw = (o.oFaceAngleYaw + 0x600) % 0x10000
+                    local fy = fish_toss_floor_y(o.oPosX, o.oPosY, o.oPosZ)
+                    if o.oPosY <= fy + 8 then
+                        o.oPosY = fy + 8
+                        if e.vy < -6 then
+                            e.vy = -e.vy * 0.35
+                            e.vx = e.vx * 0.5
+                            e.vz = e.vz * 0.5
+                        else
+                            e.airborne = false
+                            e.vx, e.vy, e.vz = 0, 0, 0
+                        end
+                    end
+                end
+                if e.scale ~= nil then
+                    safe_set_scale(o, e.scale[1], e.scale[2], e.scale[3])
+                end
+                safe_set_invisible(o, false)
+                o.oOpacity = 255
+                i = i + 1
+            end
+        end
+    end
+    if m == nil then return end
+    local j = 1
+    while j <= #vis.candyDrops do
+        local e = vis.candyDrops[j]
+        local o = e.obj
+        if o ~= nil and obj_is_alive(o) and not e.airborne then
+            local dx = o.oPosX - m.pos.x
+            local dy = o.oPosY - m.pos.y
+            local dz = o.oPosZ - m.pos.z
+            if dx * dx + dy * dy + dz * dz <= CANDY_PICKUP_DIST * CANDY_PICKUP_DIST then
+                local pst = ensure_sync()
+                if pst ~= nil then
+                    local add = 5
+                    if e.kind == "B" then add = 8 end
+                    if e.kind == "C" then add = 12 end
+                    pst.wallet = (pst.wallet or 0) + add
+                    local mx = get_max_coins()
+                    if pst.wallet > mx then pst.wallet = mx end
+                    queue_save()
+                end
+                sfx(SOUND_GENERAL_COIN, m)
+                pcall(obj_mark_for_deletion, o)
+                table.remove(vis.candyDrops, j)
+            else
+                j = j + 1
+            end
+        else
+            j = j + 1
+        end
+    end
+end
+
 function spawn_fish_ragdoll_toss(m)
     if m == nil then return end
     if vis.fishRagdolls == nil then vis.fishRagdolls = {} end
@@ -4373,6 +4583,9 @@ function spawn_fish_ragdoll_toss(m)
         caughtId = caughtId,
     }
     table.insert(vis.fishRagdolls, entry)
+    if cm_candy then
+        spawn_candy_burst(m, 2, 7)
+    end
 end
 
 local function attach_held_fish_to_mario(m, o, scale)
@@ -6038,10 +6251,18 @@ end
 
 function spawn_shop_stall(s)
     local model = E_MODEL_TREASURE_CHEST_BASE
+    local sx, sy, sz = 1.35, 1.0, 1.35
+    if s.kind == "bait" then
+        local baitModel = load_baitshop_model()
+        if baitModel ~= nil then
+            model = baitModel
+            sx, sy, sz = 1.0, 1.0, 1.0
+        end
+    end
     if model == nil then
         model = E_MODEL_BREAKABLE_BOX
     end
-    add_shop_prop(model, s.x, s.y, s.z, 1.35, 1.0, 1.35, 0)
+    add_shop_prop(model, s.x, s.y, s.z, sx, sy, sz, 0)
 
     if s.level == LEVEL_DDD and s.kind == "bait" then
         local isBoat3 = (s.useBoat3 == true)
@@ -6374,6 +6595,7 @@ function mario_update(m)
     if (get_global_timer() % 60) == 0 then ach_check_progress() end
     -- Fish ragdoll toss update (DJ)
     update_fish_ragdolls(m)
+    update_candy_drops(m)
 
     local ctrl = m.controller
     apply_admin_progress_updates(pst)
@@ -6440,8 +6662,7 @@ function mario_update(m)
 
     -- Fish map pages / close, or ui.inventory toggle (Right D-Pad)
     if ui.showFishMap then
-        local lines = get_fish_map_lines()
-        local pages = math.max(1, math.ceil(#lines / FISH_MAP_PAGE_SIZE))
+        local pages = FISHMAP_PAGE_COUNT
         if (ctrl.buttonPressed & L_JPAD) ~= 0 or (ctrl.buttonPressed & U_JPAD) ~= 0 then
             ui.fishMapPage = ui.fishMapPage - 1
             if ui.fishMapPage < 1 then ui.fishMapPage = pages end
@@ -7439,9 +7660,9 @@ function draw_fishing_tutorial()
     djui_hud_set_color(30, 90, 110, 255)
     djui_hud_render_rect(px + 20, py + 58, pw - 40, 2)
 
-    djui_hud_set_font(FONT_NORMAL)
+    djui_hud_set_font(FONT_ALIASED)
     djui_hud_set_color(210, 235, 245, 255)
-    local sub = "How to fish, bait and shops"
+    local sub = "Rods, bait, shops, cooking and hard mode"
     local subScale = 0.42
     local subW = djui_hud_measure_text(sub) * subScale
     djui_hud_print_text(sub, px + (pw - subW) * 0.5, py + 66, subScale)
@@ -7528,73 +7749,171 @@ function draw_fishing_tutorial()
     djui_hud_print_text(close, px + (pw - cw) * 0.5, py + ph - 34, cs)
 end
 
+
+local FISHMAP_PAGE_COUNT = 2
+local FISHMAP_TEX = {}
+local FISHMAP_LABELS = {
+    "Castle Grounds",
+    "Jolly Roger Bay",
+}
+local FISHMAP_NAMES = {
+    { "textures/fishmap_postcard", "fishmap_postcard" },
+    { "textures/fishmap_postcard2", "fishmap_postcard2" },
+}
+
+function load_fishmap_page_texture(page)
+    local cached = FISHMAP_TEX[page]
+    if cached then return cached end
+    local names = FISHMAP_NAMES[page]
+    if not names then return nil end
+    for i = 1, #names do
+        local ok, tex = pcall(get_texture_info, names[i])
+        if ok and tex and tex.width and tex.height and tex.width > 0 and tex.height > 0 then
+            FISHMAP_TEX[page] = tex
+            return tex
+        end
+    end
+    return nil
+end
+
+function draw_fish_map_postcard()
+    if not ui.showFishMap then return end
+    if ui.fishMapPage < 1 then ui.fishMapPage = 1 end
+    if ui.fishMapPage > FISHMAP_PAGE_COUNT then ui.fishMapPage = FISHMAP_PAGE_COUNT end
+    local page = ui.fishMapPage
+
+    djui_hud_set_resolution(RESOLUTION_DJUI)
+    local sw = djui_hud_get_screen_width()
+    local sh = djui_hud_get_screen_height()
+
+    djui_hud_set_color(0, 0, 0, 180)
+    djui_hud_render_rect(0, 0, sw, sh)
+
+    local cardW = math.min(560, sw - 40)
+    local cardH = math.min(520, sh - 36)
+    local cx = (sw - cardW) * 0.5
+    local cy = (sh - cardH) * 0.5 - 8
+    local drawn = false
+    local tex = load_fishmap_page_texture(page)
+    if tex then
+        local tw = tex.width
+        local th = tex.height
+        local scale = math.min(cardW / tw, cardH / th)
+        if scale > 8 then scale = 8 end
+        if scale < 0.05 then scale = 0.05 end
+        local dx = (sw - tw * scale) * 0.5
+        local dy = (sh - th * scale) * 0.5 - 10
+        djui_hud_set_color(255, 255, 255, 255)
+        drawn = pcall(djui_hud_render_texture, tex, dx, dy, scale, scale)
+        if not drawn then
+            FISHMAP_TEX[page] = nil
+        end
+    end
+
+    if not drawn then
+        djui_hud_set_color(236, 220, 185, 255)
+        djui_hud_render_rect(cx, cy, cardW, cardH)
+        djui_hud_set_color(120, 80, 40, 255)
+        djui_hud_render_rect(cx, cy, cardW, 5)
+        djui_hud_render_rect(cx, cy + cardH - 5, cardW, 5)
+        djui_hud_render_rect(cx, cy, 5, cardH)
+        djui_hud_render_rect(cx + cardW - 5, cy, 5, cardH)
+        djui_hud_set_font(FONT_MENU)
+        local t = FISHMAP_LABELS[page] or "FISHING MAP"
+        local ts = 0.70
+        local tw = djui_hud_measure_text(t) * ts
+        djui_hud_set_color(90, 50, 25, 255)
+        djui_hud_print_text(t, cx + (cardW - tw) * 0.5, cy + 20, ts)
+    end
+
+    djui_hud_set_font(FONT_NORMAL)
+    local label = FISHMAP_LABELS[page] or ("Page " .. tostring(page))
+    local footer = string.format("%s  (%d/%d)   Left/Right: page   B: close", label, page, FISHMAP_PAGE_COUNT)
+    local sc = 0.48
+    local fw = djui_hud_measure_text(footer) * sc
+    djui_hud_set_color(255, 240, 210, 255)
+    djui_hud_print_text(footer, (sw - fw) * 0.5, sh - 32, sc)
+end
+
 function draw_cook_menu()
     if not cook.menuOpen then return end
     djui_hud_set_resolution(RESOLUTION_DJUI)
     local sw = djui_hud_get_screen_width()
     local sh = djui_hud_get_screen_height()
-    local pw = math.min(760, sw - 24)
-    local ph = math.min(500, sh - 24)
+    local us = hud_ui_scale()
+    local pw = math.min(820 * math.min(us, 1.25), sw - 20)
+    local ph = math.min(560 * math.min(us, 1.20), sh - 16)
     local px = (sw - pw) * 0.5
     local py = (sh - ph) * 0.5
 
-    djui_hud_set_color(0, 0, 0, 190)
+    djui_hud_set_color(0, 0, 0, 180)
     djui_hud_render_rect(0, 0, sw, sh)
-    djui_hud_set_color(32, 18, 10, 255)
+
+    djui_hud_set_color(8, 18, 28, 255)
     djui_hud_render_rect(px, py, pw, ph)
-    djui_hud_set_color(255, 150, 55, 255)
-    djui_hud_render_rect(px, py, pw, 6)
-    djui_hud_render_rect(px, py + ph - 6, pw, 6)
-    djui_hud_render_rect(px, py, 6, ph)
-    djui_hud_render_rect(px + pw - 6, py, 6, ph)
+
+    djui_hud_set_color(70, 210, 230, 255)
+    djui_hud_render_rect(px, py, pw, 5)
+    djui_hud_render_rect(px, py + ph - 5, pw, 5)
+    djui_hud_render_rect(px, py, 5, ph)
+    djui_hud_render_rect(px + pw - 5, py, 5, ph)
 
     djui_hud_set_font(FONT_MENU)
     local title = "FIREPLACE COOKING"
-    local ts = 0.82
+    local ts = 0.70
     local tw = djui_hud_measure_text(title) * ts
-    djui_hud_set_color(255, 220, 130, 255)
-    djui_hud_print_text(title, px + (pw - tw) * 0.5, py + 18, ts)
-    djui_hud_set_font(FONT_NORMAL)
-    djui_hud_set_color(220, 190, 150, 230)
-    djui_hud_print_text("Choose a fish. Each fish creates a different meal.", px + 34, py + 58, 0.42)
-    djui_hud_set_color(180, 220, 190, 220)
-    djui_hud_print_text("Meals: Speed / Power / Lucky / Hot / Void / Mystic", px + 34, py + 78, 0.34)
+    djui_hud_set_color(255, 255, 255, 255)
+    djui_hud_print_text(title, px + (pw - tw) * 0.5, py + 16, ts)
 
-    local visible = math.min(8, #ui.inventory)
+    djui_hud_set_color(30, 90, 110, 255)
+    djui_hud_render_rect(px + 20, py + 58, pw - 40, 2)
+
+    djui_hud_set_font(FONT_ALIASED)
+    djui_hud_set_color(210, 235, 245, 255)
+    local sub = "Choose a fish. Each fish creates a different meal."
+    local subScale = 0.42
+    local subW = djui_hud_measure_text(sub) * subScale
+    djui_hud_print_text(sub, px + (pw - subW) * 0.5, py + 66, subScale)
+
+    djui_hud_set_font(FONT_NORMAL)
+    djui_hud_set_color(180, 220, 190, 255)
+    djui_hud_print_text("Meals: Speed / Power / Lucky / Hot / Void / Mystic", px + 36, py + 96, 0.48)
+
+    local visible = math.min(7, #ui.inventory)
     local first = math.max(1, cook.selectedIndex - 3)
     if first + visible - 1 > #ui.inventory then first = math.max(1, #ui.inventory - visible + 1) end
-    local rowY = py + 94
+    local rowY = py + 130
     for i = first, first + visible - 1 do
         local rec = ui.inventory[i]
         local recipe = get_cook_recipe(rec)
         if i == cook.selectedIndex then
-            djui_hud_set_color(100, 58, 25, 240)
-            djui_hud_render_rect(px + 24, rowY - 5, pw - 48, 42)
-            djui_hud_set_color(255, 220, 120, 255)
-            djui_hud_print_text("> " .. (rec.name or "Fish"), px + 38, rowY + 2, 0.48)
+            djui_hud_set_color(20, 55, 70, 240)
+            djui_hud_render_rect(px + 28, rowY - 6, pw - 56, 48)
+            djui_hud_set_color(90, 230, 220, 255)
+            djui_hud_print_text("> " .. (rec.name or "Fish"), px + 42, rowY + 4, 0.58)
         else
-            djui_hud_set_color(235, 230, 220, 235)
-            djui_hud_print_text("  " .. (rec.name or "Fish"), px + 38, rowY + 2, 0.48)
+            djui_hud_set_color(210, 235, 245, 255)
+            djui_hud_print_text("  " .. (rec.name or "Fish"), px + 42, rowY + 4, 0.58)
         end
-        djui_hud_set_color(190, 165, 145, 220)
-        djui_hud_print_text(string.format("%s - %ds", recipe.name, recipe.seconds), px + pw * 0.48, rowY + 3, 0.40)
-        rowY = rowY + 45
+        djui_hud_set_color(160, 200, 215, 255)
+        djui_hud_print_text(string.format("%s - %ds", recipe.name, recipe.seconds), px + pw * 0.50, rowY + 6, 0.52)
+        rowY = rowY + 50
     end
 
     local rec = ui.inventory[cook.selectedIndex]
     if rec ~= nil then
         local recipe = get_cook_recipe(rec)
-        local infoY = py + ph - 108
-        djui_hud_set_color(255, 190, 90, 255)
-        djui_hud_print_text("MEAL: " .. recipe.name, px + 34, infoY, 0.46)
-        djui_hud_set_color(235, 225, 215, 240)
-        djui_hud_print_text(recipe.desc, px + 34, infoY + 26, 0.40)
+        local infoY = py + ph - 120
+        djui_hud_set_color(90, 230, 220, 255)
+        djui_hud_print_text("MEAL: " .. recipe.name, px + 36, infoY, 0.55)
+        djui_hud_set_color(210, 235, 245, 255)
+        djui_hud_print_text(recipe.desc, px + 36, infoY + 30, 0.50)
         if recipe.rare > 0 then
-            djui_hud_print_text("Rare spawn bonus: +" .. tostring(recipe.rare) .. "% weight for " .. tostring(recipe.seconds) .. "s", px + 34, infoY + 50, 0.38)
+            djui_hud_print_text("Rare spawn bonus: +" .. tostring(recipe.rare) .. "% weight for " .. tostring(recipe.seconds) .. "s", px + 36, infoY + 58, 0.48)
         end
     end
-    djui_hud_set_color(190, 175, 165, 230)
-    djui_hud_print_text("Up/Down: Choose Fish   A: Cook   B: Close", px + 34, py + ph - 30, 0.40)
+    djui_hud_set_color(160, 180, 185, 255)
+    djui_hud_print_text("Up/Down: Choose Fish   A: Cook   B: Close", px + 36, py + ph - 34, 0.48)
 end
 
 
@@ -7672,6 +7991,7 @@ function on_hud_render()
     draw_fishing_dx_pause_menu()
     draw_hard_mode()
     draw_fishing_tutorial()
+    draw_fish_map_postcard()
     draw_cook_menu()
 
     -- Castle Grounds travel boat prompt / destination selector.
@@ -7818,7 +8138,7 @@ function on_hud_render()
         draw_text_centered("Press B to cancel while fishing", sh * 0.78, 0.35, 180, 180, 180, 180)
     end
 
-    if ui.showFishMap then
+    if false and ui.showFishMap then
         local lines = get_fish_map_lines()
         local pages = math.max(1, math.ceil(#lines / FISH_MAP_PAGE_SIZE))
         if ui.fishMapPage > pages then ui.fishMapPage = pages end
@@ -7909,7 +8229,7 @@ function on_hud_render()
             djui_hud_print_text("Rare spawn +" .. tostring(cook.rareBonus) .. "%", 26, 98, 0.34)
         elseif cook.luckTimer > 0 then
             djui_hud_set_color(150, 220, 255, 255)
-            djui_hud_print_text("Luck +" .. tostring(cook.luckBonus), 26, 98, 0.34)
+            djui_hud_print_text("Luck +" .. tostring(cook.luckBonus), 26, 98, 0.48)
         end
     end
 
@@ -7935,14 +8255,22 @@ function on_hud_render()
         local atCook = near_fireplace(m)
 
         if atCook then
-            draw_text_centered("FIREPLACE", sh * 0.58, 0.7, 255, 140, 60, 255)
-            if #ui.inventory > 0 then
-                draw_text_centered("Press B to choose a fish and cook it", sh * 0.66, 0.5, 255, 220, 160, 255)
-                draw_text_centered("Different fish create different temporary buffs!", sh * 0.72, 0.42, 200, 255, 180, 255)
-            else
-                draw_text_centered("No fish to cook", sh * 0.66, 0.5, 200, 200, 200, 255)
-                draw_text_centered("Catch some first!", sh * 0.72, 0.42, 180, 180, 180, 230)
-            end
+            local us = hud_ui_scale()
+            local sTitle, sBody, sSub = 0.70, 0.48, 0.42
+            local line1 = "FIREPLACE"
+            local line2 = (#ui.inventory > 0) and "Press B to choose a fish and cook it" or "No fish to cook"
+            local line3 = (#ui.inventory > 0) and "Different fish create different temporary buffs!" or "Catch some first!"
+            local w1 = djui_hud_measure_text(line1) * sTitle
+            local w2 = djui_hud_measure_text(line2) * sBody
+            local w3 = djui_hud_measure_text(line3) * sSub
+            local boxW = math.min(sw - 24, math.max(w1, w2, w3) + 48)
+            local boxH = (28 + 34 + 30) * us + 24
+            local bx = (sw - boxW) * 0.5
+            local by = sh * 0.56
+            hud_draw_tint_box(bx, by, boxW, boxH, 180)
+            draw_text_centered(line1, by + 10 * us, sTitle, 255, 160, 70, 255)
+            draw_text_centered(line2, by + (10 + 28) * us, sBody, 255, 230, 170, 255)
+            draw_text_centered(line3, by + (10 + 28 + 28) * us, sSub, 210, 255, 190, 255)
         elseif atSell then
             local total = get_inventory_value()
             local count = #ui.inventory
@@ -8765,6 +9093,14 @@ function allow_interact(m, obj, interactType)
     end
     return true
 end
+
+function on_mod_menu_cm_candy(index)
+    cm_candy = not cm_candy
+    save_cm_candy_pref()
+    local state = cm_candy and "ON" or "OFF"
+    djui_chat_message_create("Candy drops: " .. state)
+end
+
 function on_mod_menu_fish_map(index)
     open_fish_map()
     djui_chat_message_create("Fish map opened. Left/Right D-Pad: pages. Right D-Pad again or menu button to close.")
@@ -8803,6 +9139,13 @@ end
 if hook_mod_menu_button ~= nil then
     pcall(hook_mod_menu_button, "Open Complete Fishing Map", on_mod_menu_fish_map)
     pcall(hook_mod_menu_button, "Print Fish Map (Chat)", on_mod_menu_fish_list_chat)
+end
+if hook_mod_menu_text ~= nil then
+    pcall(hook_mod_menu_text, "Fishing DX - Candy")
+    pcall(hook_mod_menu_text, "Optional candy drops from catches (cm_candy)")
+end
+if hook_mod_menu_button ~= nil then
+    pcall(hook_mod_menu_button, "Toggle Candy Drops", on_mod_menu_cm_candy)
 end
 if hook_mod_menu_text ~= nil then
     pcall(hook_mod_menu_text, "Fishing DX - Achievements")
