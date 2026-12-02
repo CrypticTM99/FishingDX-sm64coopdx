@@ -707,12 +707,18 @@ local _fdx_hud_measure_text = djui_hud_measure_text
 function djui_hud_print_text(text, x, y, scale)
     local ts = 1.1
     if ui ~= nil and ui.textScale ~= nil then ts = ui.textScale end
+    if text == nil then text = "" end
+    if x == nil then x = 0 end
+    if y == nil then y = 0 end
     return _fdx_hud_print_text(text, x, y, (scale or 1) * ts)
 end
 function djui_hud_measure_text(text)
     local ts = 1.1
     if ui ~= nil and ui.textScale ~= nil then ts = ui.textScale end
-    return _fdx_hud_measure_text(text) * ts
+    if text == nil then text = "" end
+    local w = _fdx_hud_measure_text(text)
+    if type(w) ~= "number" then w = 0 end
+    return w * ts
 end
 
 function clamp_text_scale(v)
@@ -3206,19 +3212,15 @@ end
 -- kind: "bait" or "sell"
 local SHOP_SIGNS = {
     {level = LEVEL_CASTLE_GROUNDS, kind = "sell", x = -1400, y = 280, z = 3800, label = "Fish Market"},
-    {level = LEVEL_CASTLE_GROUNDS, kind = "bait", x = -1799,   y = 280, z = 4500, label = "Bait Shop"},
+    {level = LEVEL_CASTLE_GROUNDS, kind = "bait", x = -1799,   y = 260, z = 4500, label = "Bait Shop"},
     {level = LEVEL_JRB,            kind = "sell", x = -5548, y = 1126, z = 55, label = "Fish Market"},
-    {level = LEVEL_DDD,            kind = "bait", x = -3000, y = 100, z = 0,    label = "Bait Shop"},
-    {level = LEVEL_DDD,            kind = "bait", x = 3500,  y = 100, z = -2000, label = "Bait Shop"},
-    {level = LEVEL_DDD,            kind = "bait", x = -3400, y = -30, z = 2222.86, label = "Bait Shop", useBoat3 = true},
-    -- BoB shops
-    {level = LEVEL_BOB,            kind = "bait", x = -2800, y = 40,  z = 4550, label = "Bait Shop"},
+    {level = LEVEL_DDD,            kind = "bait", x = -3000, y = 80, z = 0,    label = "Bait Shop"},
+    {level = LEVEL_DDD,            kind = "bait", x = 3500,  y = 80, z = -2000, label = "Bait Shop"},
+    {level = LEVEL_DDD,            kind = "bait", x = -3400, y = -50, z = 2222.86, label = "Bait Shop", useBoat3 = true},
+    {level = LEVEL_BOB,            kind = "bait", x = -2800, y = 0,  z = 4550, label = "Bait Shop"},
     {level = LEVEL_BOB,            kind = "sell", x = -3400,   y = 50,  z = 6600,  label = "Fish Market"},
-    -- LLL shop
     {level = LEVEL_LLL,            kind = "sell", x = -3000, y = 307, z = 3600, label = "Fish Market"},
-    -- Castle Courtyard shop
-    {level = LEVEL_CASTLE_COURTYARD, kind = "bait", x = 0, y = 20, z = -1800, label = "Bait Shop"},
-    -- Castle interior near the TTM painting
+    {level = LEVEL_CASTLE_COURTYARD, kind = "bait", x = 0, y = 0, z = -1800, label = "Bait Shop"},
     {level = LEVEL_CASTLE, kind = "sell", x = -1700, y = 70, z = -550, label = "Fish Market"},
 }
 
@@ -6214,7 +6216,7 @@ function clear_shop_sign_objs()
     boats.dddLevel = -1
 end
 
-function add_shop_prop(model, x, y, z, sx, sy, sz, yaw)
+function add_shop_prop(model, x, y, z, sx, sy, sz, yaw, pitch)
     local bhv = id_bhvStaticObject
     if bhv == nil then
         bhv = id_bhvBreakableBox
@@ -6222,6 +6224,8 @@ function add_shop_prop(model, x, y, z, sx, sy, sz, yaw)
     if bhv == nil then
         bhv = id_bhvYellowCoin
     end
+    if yaw == nil then yaw = 0 end
+    if pitch == nil then pitch = 0 end
     local o = spawn_non_sync_object(bhv, model, x, y, z, function(obj)
         obj.oFlags = OBJ_FLAG_UPDATE_GFX_POS_AND_ANGLE
         obj.oInteractType = 0
@@ -6230,10 +6234,12 @@ function add_shop_prop(model, x, y, z, sx, sy, sz, yaw)
         obj.oNumLootCoins = 0
         obj.oVelY = 0
         obj.oForwardVel = 0
-        if yaw ~= nil then
-            obj.oFaceAngleYaw = yaw
-            obj.oMoveAngleYaw = yaw
-        end
+        obj.oFaceAngleYaw = yaw
+        obj.oMoveAngleYaw = yaw
+        obj.oFaceAnglePitch = pitch
+        obj.oMoveAnglePitch = pitch
+        obj.oFaceAngleRoll = 0
+        obj.oMoveAngleRoll = 0
         if obj.header ~= nil and obj.header.gfx ~= nil then
             obj.header.gfx.scale.x = sx
             obj.header.gfx.scale.y = sy
@@ -6244,6 +6250,12 @@ function add_shop_prop(model, x, y, z, sx, sy, sz, yaw)
         o.oPosX = x
         o.oPosY = y
         o.oPosZ = z
+        o.oFaceAngleYaw = yaw
+        o.oMoveAngleYaw = yaw
+        o.oFaceAnglePitch = pitch
+        o.oMoveAnglePitch = pitch
+        o.oFaceAngleRoll = 0
+        o.oMoveAngleRoll = 0
         table.insert(shop.objs, o)
     end
     return o
@@ -6252,17 +6264,25 @@ end
 function spawn_shop_stall(s)
     local model = E_MODEL_TREASURE_CHEST_BASE
     local sx, sy, sz = 1.35, 1.0, 1.35
+    local yaw = 0
+    local pitch = 0
+    local px = s.x
+    local py = s.y
+    local pz = s.z
     if s.kind == "bait" then
         local baitModel = load_baitshop_model()
         if baitModel ~= nil then
             model = baitModel
             sx, sy, sz = 1.0, 1.0, 1.0
+            pitch = 0x4000
+            py = s.y - 140
+            if s.yaw ~= nil then yaw = s.yaw end
         end
     end
     if model == nil then
         model = E_MODEL_BREAKABLE_BOX
     end
-    add_shop_prop(model, s.x, s.y, s.z, sx, sy, sz, 0)
+    add_shop_prop(model, px, py, pz, sx, sy, sz, yaw, pitch)
 
     if s.level == LEVEL_DDD and s.kind == "bait" then
         local isBoat3 = (s.useBoat3 == true)
@@ -6662,7 +6682,8 @@ function mario_update(m)
 
     -- Fish map pages / close, or ui.inventory toggle (Right D-Pad)
     if ui.showFishMap then
-        local pages = FISHMAP_PAGE_COUNT
+        local pages = FISHMAP_PAGE_COUNT or 2
+        ui.fishMapPage = tonumber(ui.fishMapPage) or 1
         if (ctrl.buttonPressed & L_JPAD) ~= 0 or (ctrl.buttonPressed & U_JPAD) ~= 0 then
             ui.fishMapPage = ui.fishMapPage - 1
             if ui.fishMapPage < 1 then ui.fishMapPage = pages end
@@ -7652,7 +7673,7 @@ function draw_fishing_tutorial()
 
     djui_hud_set_font(FONT_MENU)
     local title = "FISHING GUIDE"
-    local titleScale = 0.70
+    local titleScale = 0.85
     local titleW = djui_hud_measure_text(title) * titleScale
     djui_hud_set_color(255, 255, 255, 255)
     djui_hud_print_text(title, px + (pw - titleW) * 0.5, py + 16, titleScale)
@@ -7660,22 +7681,22 @@ function draw_fishing_tutorial()
     djui_hud_set_color(30, 90, 110, 255)
     djui_hud_render_rect(px + 20, py + 58, pw - 40, 2)
 
-    djui_hud_set_font(FONT_ALIASED)
+    djui_hud_set_font(FONT_NORMAL)
     djui_hud_set_color(210, 235, 245, 255)
-    local sub = "Rods, bait, shops, cooking and hard mode"
-    local subScale = 0.42
+    local sub = "--"
+    local subScale = 0.58
     local subW = djui_hud_measure_text(sub) * subScale
     djui_hud_print_text(sub, px + (pw - subW) * 0.5, py + 66, subScale)
 
     local leftX = px + 28
     local rightX = px + pw * 0.52
-    local y = py + 96
-    local head = 0.52 * 1.3
-    local body = 0.40 * 1.3
-    local note = 0.38 * 1.3
-    local shopName = 0.40 * 1.3
-    local shopDetail = 0.36 * 1.3
-    local gap = 26 * math.min(us, 1.15)
+    local y = py + 100
+    local head = 0.62
+    local body = 0.55
+    local note = 0.50
+    local shopName = 0.55
+    local shopDetail = 0.50
+    local gap = 28 * math.min(us, 1.15)
 
     djui_hud_set_color(90, 230, 220, 255)
     djui_hud_print_text("HOW TO FISH", leftX, y, head)
@@ -7744,7 +7765,7 @@ function draw_fishing_tutorial()
     djui_hud_set_font(FONT_NORMAL)
     djui_hud_set_color(180, 210, 220, 255)
     local close = "B: Close Guide"
-    local cs = 0.42
+    local cs = 0.55
     local cw = djui_hud_measure_text(close) * cs
     djui_hud_print_text(close, px + (pw - cw) * 0.5, py + ph - 34, cs)
 end
@@ -7778,6 +7799,7 @@ end
 
 function draw_fish_map_postcard()
     if not ui.showFishMap then return end
+    ui.fishMapPage = tonumber(ui.fishMapPage) or 1
     if ui.fishMapPage < 1 then ui.fishMapPage = 1 end
     if ui.fishMapPage > FISHMAP_PAGE_COUNT then ui.fishMapPage = FISHMAP_PAGE_COUNT end
     local page = ui.fishMapPage
@@ -7796,17 +7818,19 @@ function draw_fish_map_postcard()
     local drawn = false
     local tex = load_fishmap_page_texture(page)
     if tex then
-        local tw = tex.width
-        local th = tex.height
-        local scale = math.min(cardW / tw, cardH / th)
-        if scale > 8 then scale = 8 end
-        if scale < 0.05 then scale = 0.05 end
-        local dx = (sw - tw * scale) * 0.5
-        local dy = (sh - th * scale) * 0.5 - 10
-        djui_hud_set_color(255, 255, 255, 255)
-        drawn = pcall(djui_hud_render_texture, tex, dx, dy, scale, scale)
-        if not drawn then
-            FISHMAP_TEX[page] = nil
+        local tw = tonumber(tex.width) or 0
+        local th = tonumber(tex.height) or 0
+        if tw > 0 and th > 0 then
+            local scale = math.min(cardW / tw, cardH / th)
+            if scale > 8 then scale = 8 end
+            if scale < 0.05 then scale = 0.05 end
+            local dx = (sw - tw * scale) * 0.5
+            local dy = (sh - th * scale) * 0.5 - 10
+            djui_hud_set_color(255, 255, 255, 255)
+            drawn = pcall(djui_hud_render_texture, tex, dx, dy, scale, scale)
+            if not drawn then
+                FISHMAP_TEX[page] = nil
+            end
         end
     end
 
@@ -7860,7 +7884,7 @@ function draw_cook_menu()
 
     djui_hud_set_font(FONT_MENU)
     local title = "FIREPLACE COOKING"
-    local ts = 0.70
+    local ts = 0.85
     local tw = djui_hud_measure_text(title) * ts
     djui_hud_set_color(255, 255, 255, 255)
     djui_hud_print_text(title, px + (pw - tw) * 0.5, py + 16, ts)
@@ -7868,36 +7892,36 @@ function draw_cook_menu()
     djui_hud_set_color(30, 90, 110, 255)
     djui_hud_render_rect(px + 20, py + 58, pw - 40, 2)
 
-    djui_hud_set_font(FONT_ALIASED)
+    djui_hud_set_font(FONT_NORMAL)
     djui_hud_set_color(210, 235, 245, 255)
     local sub = "Choose a fish. Each fish creates a different meal."
-    local subScale = 0.42
+    local subScale = 0.58
     local subW = djui_hud_measure_text(sub) * subScale
     djui_hud_print_text(sub, px + (pw - subW) * 0.5, py + 66, subScale)
 
     djui_hud_set_font(FONT_NORMAL)
     djui_hud_set_color(180, 220, 190, 255)
-    djui_hud_print_text("Meals: Speed / Power / Lucky / Hot / Void / Mystic", px + 36, py + 96, 0.48)
+    djui_hud_print_text("Meals: Speed / Power / Lucky / Hot / Void / Mystic", px + 36, py + 98, 0.55)
 
     local visible = math.min(7, #ui.inventory)
     local first = math.max(1, cook.selectedIndex - 3)
     if first + visible - 1 > #ui.inventory then first = math.max(1, #ui.inventory - visible + 1) end
-    local rowY = py + 130
+    local rowY = py + 136
     for i = first, first + visible - 1 do
         local rec = ui.inventory[i]
         local recipe = get_cook_recipe(rec)
         if i == cook.selectedIndex then
             djui_hud_set_color(20, 55, 70, 240)
-            djui_hud_render_rect(px + 28, rowY - 6, pw - 56, 48)
+            djui_hud_render_rect(px + 28, rowY - 6, pw - 56, 52)
             djui_hud_set_color(90, 230, 220, 255)
-            djui_hud_print_text("> " .. (rec.name or "Fish"), px + 42, rowY + 4, 0.58)
+            djui_hud_print_text("> " .. (rec.name or "Fish"), px + 42, rowY + 6, 0.62)
         else
             djui_hud_set_color(210, 235, 245, 255)
-            djui_hud_print_text("  " .. (rec.name or "Fish"), px + 42, rowY + 4, 0.58)
+            djui_hud_print_text("  " .. (rec.name or "Fish"), px + 42, rowY + 6, 0.62)
         end
         djui_hud_set_color(160, 200, 215, 255)
-        djui_hud_print_text(string.format("%s - %ds", recipe.name, recipe.seconds), px + pw * 0.50, rowY + 6, 0.52)
-        rowY = rowY + 50
+        djui_hud_print_text(string.format("%s - %ds", recipe.name, recipe.seconds), px + pw * 0.50, rowY + 8, 0.58)
+        rowY = rowY + 54
     end
 
     local rec = ui.inventory[cook.selectedIndex]
@@ -7905,15 +7929,15 @@ function draw_cook_menu()
         local recipe = get_cook_recipe(rec)
         local infoY = py + ph - 120
         djui_hud_set_color(90, 230, 220, 255)
-        djui_hud_print_text("MEAL: " .. recipe.name, px + 36, infoY, 0.55)
+        djui_hud_print_text("MEAL: " .. recipe.name, px + 36, infoY, 0.62)
         djui_hud_set_color(210, 235, 245, 255)
-        djui_hud_print_text(recipe.desc, px + 36, infoY + 30, 0.50)
+        djui_hud_print_text(recipe.desc, px + 36, infoY + 32, 0.55)
         if recipe.rare > 0 then
-            djui_hud_print_text("Rare spawn bonus: +" .. tostring(recipe.rare) .. "% weight for " .. tostring(recipe.seconds) .. "s", px + 36, infoY + 58, 0.48)
+            djui_hud_print_text("Rare spawn bonus: +" .. tostring(recipe.rare) .. "% weight for " .. tostring(recipe.seconds) .. "s", px + 36, infoY + 60, 0.52)
         end
     end
     djui_hud_set_color(160, 180, 185, 255)
-    djui_hud_print_text("Up/Down: Choose Fish   A: Cook   B: Close", px + 36, py + ph - 34, 0.48)
+    djui_hud_print_text("Up/Down: Choose Fish   A: Cook   B: Close", px + 36, py + ph - 34, 0.55)
 end
 
 
@@ -8013,34 +8037,34 @@ function on_hud_render()
     if boats.menuOpen then
         local sw = djui_hud_get_screen_width()
         local sh = djui_hud_get_screen_height()
-        djui_hud_set_color(0, 0, 0, 225)
-        djui_hud_render_rect(sw * 0.15, sh * 0.10, sw * 0.70, sh * 0.80)
-        djui_hud_set_color(255, 220, 120, 255)
-        djui_hud_print_text("CASTLE GROUNDS BOAT - STAGE SELECT", sw * 0.22, sh * 0.14, 0.62)
-        djui_hud_set_color(190, 210, 230, 255)
-        djui_hud_print_text("Choose a fishing destination", sw * 0.22, sh * 0.20, 0.38)
+        djui_hud_set_resolution(RESOLUTION_DJUI)
+        djui_hud_set_font(FONT_MENU)
 
-        -- Scrolling list: keeps the current choice visible on all resolutions.
-        local visibleCount = math.max(5, math.floor((sh * 0.57) / 25))
-        if visibleCount > #TRAVEL_DESTINATIONS then visibleCount = #TRAVEL_DESTINATIONS end
-        local first = math.max(1, boats.index - math.floor(visibleCount / 2))
-        if first + visibleCount - 1 > #TRAVEL_DESTINATIONS then
-            first = math.max(1, #TRAVEL_DESTINATIONS - visibleCount + 1)
-        end
-        for row = 1, visibleCount do
-            local i = first + row - 1
-            if i > #TRAVEL_DESTINATIONS then break end
-            local y = sh * 0.27 + (row - 1) * 25
+        local title = "CG Boat - Stage Select"
+        local titleScale = 0.70
+        local titleW = djui_hud_measure_text(title) * titleScale
+        djui_hud_set_color(255, 220, 120, 255)
+        djui_hud_print_text(title, (sw - titleW) * 0.5, sh * 0.16, titleScale)
+
+        local visibleCount = #TRAVEL_DESTINATIONS
+        local rowH = 28
+        local listH = visibleCount * rowH
+        local startY = (sh - listH) * 0.5 + 12
+        for i = 1, visibleCount do
+            local name = TRAVEL_DESTINATIONS[i].name
+            local scale = 0.52
+            local label = name
             if i == boats.index then
+                label = "> " .. name
                 djui_hud_set_color(255, 230, 80, 255)
-                djui_hud_print_text("> " .. TRAVEL_DESTINATIONS[i].name, sw * 0.22, y, 0.48)
             else
-                djui_hud_set_color(255, 255, 255, 225)
-                djui_hud_print_text("  " .. TRAVEL_DESTINATIONS[i].name, sw * 0.22, y, 0.48)
+                label = "  " .. name
+                djui_hud_set_color(255, 255, 255, 230)
             end
+            local lw = djui_hud_measure_text(label) * scale
+            local y = startY + (i - 1) * rowH
+            djui_hud_print_text(label, (sw - lw) * 0.5, y, scale)
         end
-        djui_hud_set_color(200, 200, 200, 255)
-        djui_hud_print_text("Up/Down: Select   A: Travel   B: Cancel", sw * 0.22, sh * 0.84, 0.38)
     end
     local m = gMarioStates[0]
     if m == nil then
